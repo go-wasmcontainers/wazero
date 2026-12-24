@@ -2240,9 +2240,19 @@ func (m *machine) encodeWithoutSSA(root *instruction) {
 	}
 }
 
+// linkLandingPad links a landing pad after cur, only where the target needs one.
+func (m *machine) linkLandingPad(cur *instruction) *instruction {
+	if !wazevoapi.LandingPadsEnabled {
+		return cur
+	}
+	return linkInstr(cur, m.allocateInstr().asEndbr64())
+}
+
 // Encode implements backend.Machine Encode.
 func (m *machine) Encode(ctx context.Context) (err error) {
-	m.insertEndbr64ForJumpTableTargets()
+	if wazevoapi.LandingPadsEnabled {
+		m.insertEndbr64ForJumpTableTargets()
+	}
 	bufPtr := m.c.BufPtr()
 
 	var fn string

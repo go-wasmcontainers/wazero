@@ -79,7 +79,7 @@ func (m *machine) setupPrologue() {
 	prevInitInst := cur.next
 
 	// Landing pad for indirect branch tracking (Intel CET).
-	cur = linkInstr(cur, m.allocateInstr().asEndbr64())
+	cur = m.linkLandingPad(cur)
 
 	// At this point, we have the stack layout as follows:
 	//

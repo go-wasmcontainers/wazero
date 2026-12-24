@@ -1,9 +1,19 @@
 package wazevo
 
-import "golang.org/x/sys/unix"
+import (
+	"runtime"
 
-func allocateStack(size int) []byte {
-	stack, err := unix.Mmap(
+	"golang.org/x/sys/unix"
+)
+
+// stackMapping owns a MAP_STACK region, which OpenBSD requires for the stack
+// pointer of native code. The region is invisible to the garbage collector, so
+// every holder of the stack slice (callEngine, snapshot, tryHandler) must also
+// hold its stackMapping. The region is unmapped once none of them is reachable.
+type stackMapping struct{ mem []byte }
+
+func allocateStack(size int) ([]byte, *stackMapping) {
+	mem, err := unix.Mmap(
 		-1,
 		0,
 		size,
@@ -13,11 +23,13 @@ func allocateStack(size int) []byte {
 	if err != nil {
 		panic(err)
 	}
-	return stack
+	owner := &stackMapping{mem: mem}
+	runtime.AddCleanup(owner, releaseStack, mem)
+	return mem, owner
 }
 
-func releaseStack(stack []byte) {
-	if err := unix.Munmap(stack); err != nil {
+func releaseStack(mem []byte) {
+	if err := unix.Munmap(mem); err != nil {
 		panic(err)
 	}
 }

@@ -396,9 +396,19 @@ func (m *machine) resolveAddressingMode(arg0offset, ret0offset int64, i *instruc
 	}
 }
 
+// linkLandingPad links a landing pad after cur, only where the target needs one.
+func (m *machine) linkLandingPad(cur *instruction) *instruction {
+	if !wazevoapi.LandingPadsEnabled {
+		return cur
+	}
+	return linkInstr(cur, m.allocateInstr().asBTI())
+}
+
 // resolveRelativeAddresses resolves the relative addresses before encoding.
 func (m *machine) resolveRelativeAddresses(ctx context.Context) {
-	m.insertBTIForJumpTableTargets()
+	if wazevoapi.LandingPadsEnabled {
+		m.insertBTIForJumpTableTargets()
+	}
 
 	if len(m.unresolvedAddressModes) > 0 {
 		arg0offset, ret0offset := m.arg0OffsetFromSP(), m.ret0OffsetFromSP()

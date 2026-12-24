@@ -42,7 +42,7 @@ func (m *machine) compileEntryPreamble(sig *ssa.Signature) *instruction {
 	//// ----------------------------------- prologue ----------------------------------- ////
 
 	// Landing pad for indirect branch tracking (Intel CET).
-	cur := linkInstr(root, m.allocateInstr().asEndbr64())
+	cur := m.linkLandingPad(root)
 
 	// First, we save executionContextPtrReg into a callee-saved register so that it can be used in epilogue as well.
 	// 		mov %executionContextPtrReg, %savedExecutionContextPtr

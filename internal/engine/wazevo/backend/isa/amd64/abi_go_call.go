@@ -27,7 +27,7 @@ func (m *machine) CompileGoFunctionTrampoline(exitCode wazevoapi.ExitCode, sig *
 	m.rootInstr = cur
 
 	// Landing pad for indirect branch tracking (Intel CET).
-	cur = linkInstr(cur, m.allocateInstr().asEndbr64())
+	cur = m.linkLandingPad(cur)
 
 	// Execution context is always the first argument.
 	execCtrPtr := raxVReg
@@ -334,8 +334,7 @@ func (m *machine) storeReturnAddressAndExit(cur *instruction, execCtx regalloc.V
 	nop, l := m.allocateBrTarget()
 	cur = linkInstr(cur, nop)
 	// Landing pad for indirect branch tracking (Intel CET).
-	endbr := m.allocateInstr().asEndbr64()
-	cur = linkInstr(cur, endbr)
+	cur = m.linkLandingPad(cur)
 	readRip.asLEA(newOperandLabel(l), ripReg)
 	return cur
 }
@@ -356,7 +355,7 @@ func (m *machine) CompileStackGrowCallSequence() []byte {
 	m.rootInstr = cur
 
 	// Landing pad for indirect branch tracking (Intel CET).
-	cur = linkInstr(cur, m.allocateInstr().asEndbr64())
+	cur = m.linkLandingPad(cur)
 
 	cur = m.setupRBPRSP(cur)
 

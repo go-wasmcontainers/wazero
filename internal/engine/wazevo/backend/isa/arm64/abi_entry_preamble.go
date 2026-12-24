@@ -145,7 +145,7 @@ func (m *machine) constructEntryPreamble(sig *ssa.Signature) (root *instruction)
 	//// ----------------------------------- prologue ----------------------------------- ////
 
 	// Landing pad for branch target identification (ARM BTI).
-	cur := linkInstr(root, m.allocateInstr().asBTI())
+	cur := m.linkLandingPad(root)
 
 	// First, we save executionContextPtrReg into a callee-saved register so that it can be used in epilogue as well.
 	// 		mov savedExecutionContextPtr, x0

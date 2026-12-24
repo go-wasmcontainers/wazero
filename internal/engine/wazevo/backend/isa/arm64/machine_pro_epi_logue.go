@@ -98,7 +98,7 @@ func (m *machine) setupPrologue() {
 	prevInitInst := cur.next
 
 	// Landing pad for branch target identification (ARM BTI).
-	cur = linkInstr(cur, m.allocateInstr().asBTI())
+	cur = m.linkLandingPad(cur)
 
 	//
 	//                   (high address)                    (high address)
@@ -535,7 +535,7 @@ func (m *machine) CompileStackGrowCallSequence() []byte {
 	m.rootInstr = cur
 
 	// Landing pad for branch target identification (ARM BTI).
-	cur = linkInstr(cur, m.allocateInstr().asBTI())
+	cur = m.linkLandingPad(cur)
 
 	// Save the callee saved and argument registers.
 	cur = m.saveRegistersInExecutionContext(cur, saveRequiredRegs)
