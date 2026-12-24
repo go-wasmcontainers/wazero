@@ -16,6 +16,21 @@ func cacheHeader(functions uint32) []byte {
 	return concat(magic, []byte{byte(len(testVersion))}, []byte(testVersion), u32.LeBytes(functions))
 }
 
+// TestDeserializeCompiledModule_sourceMapWithoutExecutable checks that a source
+// map with no code to point into is an error: its offsets are relative to the
+// address of the code segment, which such an entry does not have.
+//
+// It runs before the cases which would die of that panic.
+func TestDeserializeCompiledModule_sourceMapWithoutExecutable(t *testing.T) {
+	in := concat(cacheHeader(0), u64.LeBytes(0), []byte{1}, u64.LeBytes(0))
+	var err error
+	captured := require.CapturePanic(func() {
+		_, _, err = deserializeCompiledModule(testVersion, io.NopCloser(bytes.NewReader(in)))
+	})
+	require.NoError(t, captured)
+	require.EqualError(t, err, "compilationcache: source map without executable")
+}
+
 // TestDeserializeCompiledModule_untrusted checks that what an entry declares
 // does not size an allocation by itself.
 func TestDeserializeCompiledModule_untrusted(t *testing.T) {
