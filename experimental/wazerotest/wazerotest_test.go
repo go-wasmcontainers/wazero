@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/tetratelabs/wazero/api"
+	"github.com/go-wasmcontainers/wazero/api"
 )
 
 func TestNewFunction(t *testing.T) {

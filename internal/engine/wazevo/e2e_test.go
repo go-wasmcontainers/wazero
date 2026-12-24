@@ -8,16 +8,16 @@ import (
 	"math"
 	"testing"
 
-	"github.com/tetratelabs/wazero"
-	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/experimental"
-	"github.com/tetratelabs/wazero/experimental/logging"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/testcases"
-	"github.com/tetratelabs/wazero/internal/leb128"
-	"github.com/tetratelabs/wazero/internal/testing/binaryencoding"
-	"github.com/tetratelabs/wazero/internal/testing/dwarftestdata"
-	"github.com/tetratelabs/wazero/internal/testing/require"
-	"github.com/tetratelabs/wazero/internal/wasm"
+	"github.com/go-wasmcontainers/wazero"
+	"github.com/go-wasmcontainers/wazero/api"
+	"github.com/go-wasmcontainers/wazero/experimental"
+	"github.com/go-wasmcontainers/wazero/experimental/logging"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/testcases"
+	"github.com/go-wasmcontainers/wazero/internal/leb128"
+	"github.com/go-wasmcontainers/wazero/internal/testing/binaryencoding"
+	"github.com/go-wasmcontainers/wazero/internal/testing/dwarftestdata"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/wasm"
 )
 
 const (

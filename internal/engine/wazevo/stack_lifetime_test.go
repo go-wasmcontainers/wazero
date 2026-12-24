@@ -5,7 +5,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 // A snapshot and a try handler keep their own stack, which callEngine adopts

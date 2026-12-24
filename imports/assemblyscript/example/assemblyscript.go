@@ -8,8 +8,8 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/tetratelabs/wazero"
-	"github.com/tetratelabs/wazero/imports/assemblyscript"
+	"github.com/go-wasmcontainers/wazero"
+	"github.com/go-wasmcontainers/wazero/imports/assemblyscript"
 )
 
 // asWasm compiled using `npm install && npm run build`

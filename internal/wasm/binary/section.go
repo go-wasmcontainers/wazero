@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/internal/leb128"
-	"github.com/tetratelabs/wazero/internal/wasm"
+	"github.com/go-wasmcontainers/wazero/api"
+	"github.com/go-wasmcontainers/wazero/internal/leb128"
+	"github.com/go-wasmcontainers/wazero/internal/wasm"
 )
 
 // decodeVecSize decodes a vector size, rejecting one larger than the unread

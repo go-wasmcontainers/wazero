@@ -4,7 +4,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 // The compiler on OpenBSD must work under W^X as the kernel enforces it for an

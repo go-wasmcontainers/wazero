@@ -7,9 +7,9 @@ import (
 	"math"
 	"strings"
 
-	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/internal/leb128"
-	"github.com/tetratelabs/wazero/internal/wasm"
+	"github.com/go-wasmcontainers/wazero/api"
+	"github.com/go-wasmcontainers/wazero/internal/leb128"
+	"github.com/go-wasmcontainers/wazero/internal/wasm"
 )
 
 type controlFrameKind byte

@@ -6,9 +6,9 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/tetratelabs/wazero/experimental/sys"
-	"github.com/tetratelabs/wazero/internal/fstest"
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/experimental/sys"
+	"github.com/go-wasmcontainers/wazero/internal/fstest"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 func TestNewReadFS(t *testing.T) {

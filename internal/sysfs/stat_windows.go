@@ -4,8 +4,8 @@ import (
 	"io/fs"
 	"syscall"
 
-	experimentalsys "github.com/tetratelabs/wazero/experimental/sys"
-	"github.com/tetratelabs/wazero/sys"
+	experimentalsys "github.com/go-wasmcontainers/wazero/experimental/sys"
+	"github.com/go-wasmcontainers/wazero/sys"
 )
 
 // dirNlinkIncludesDot is false because Windows does not return dot entries.

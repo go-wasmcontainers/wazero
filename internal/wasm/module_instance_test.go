@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tetratelabs/wazero/experimental/sys"
-	internalsys "github.com/tetratelabs/wazero/internal/sys"
-	"github.com/tetratelabs/wazero/internal/sysfs"
-	testfs "github.com/tetratelabs/wazero/internal/testing/fs"
-	"github.com/tetratelabs/wazero/internal/testing/hammer"
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/experimental/sys"
+	internalsys "github.com/go-wasmcontainers/wazero/internal/sys"
+	"github.com/go-wasmcontainers/wazero/internal/sysfs"
+	testfs "github.com/go-wasmcontainers/wazero/internal/testing/fs"
+	"github.com/go-wasmcontainers/wazero/internal/testing/hammer"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 func TestModuleInstance_String(t *testing.T) {

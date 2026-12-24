@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tetratelabs/wazero/internal/testing/maintester"
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/testing/maintester"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 // Test_main ensures the following will work:

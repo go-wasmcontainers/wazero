@@ -1,9 +1,9 @@
 package logging
 
 import (
-	"github.com/tetratelabs/wazero/api"
-	. "github.com/tetratelabs/wazero/internal/assemblyscript"
-	"github.com/tetratelabs/wazero/internal/logging"
+	"github.com/go-wasmcontainers/wazero/api"
+	. "github.com/go-wasmcontainers/wazero/internal/assemblyscript"
+	"github.com/go-wasmcontainers/wazero/internal/logging"
 )
 
 func isProcFunction(fnd api.FunctionDefinition) bool {

@@ -14,14 +14,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/experimental/logging"
-	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
-	"github.com/tetratelabs/wazero/internal/internalapi"
-	"github.com/tetratelabs/wazero/internal/platform"
-	"github.com/tetratelabs/wazero/internal/testing/require"
-	"github.com/tetratelabs/wazero/internal/version"
-	"github.com/tetratelabs/wazero/sys"
+	"github.com/go-wasmcontainers/wazero/api"
+	"github.com/go-wasmcontainers/wazero/experimental/logging"
+	"github.com/go-wasmcontainers/wazero/imports/wasi_snapshot_preview1"
+	"github.com/go-wasmcontainers/wazero/internal/internalapi"
+	"github.com/go-wasmcontainers/wazero/internal/platform"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/version"
+	"github.com/go-wasmcontainers/wazero/sys"
 )
 
 //go:embed testdata/infinite_loop.wasm

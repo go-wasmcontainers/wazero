@@ -130,7 +130,8 @@ jobs:
 
   # Triggers only on the tag creation.
   release:
-    if: github.event_name == 'push' && contains(github.ref, 'refs/tags/')
+    # Releases of this fork are made with its own tags and notes.
+    if: github.event_name == 'push' && contains(github.ref, 'refs/tags/') && github.repository == 'wazero/wazero'
     needs: pre_release_test
     name: Release
     runs-on: ubuntu-24.04

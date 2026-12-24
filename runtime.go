@@ -5,17 +5,17 @@ import (
 	"fmt"
 	"sync/atomic"
 
-	"github.com/tetratelabs/wazero/api"
-	experimentalapi "github.com/tetratelabs/wazero/experimental"
-	"github.com/tetratelabs/wazero/internal/engine/interpreter"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo"
-	"github.com/tetratelabs/wazero/internal/expctxkeys"
-	"github.com/tetratelabs/wazero/internal/platform"
-	internalsock "github.com/tetratelabs/wazero/internal/sock"
-	internalsys "github.com/tetratelabs/wazero/internal/sys"
-	"github.com/tetratelabs/wazero/internal/wasm"
-	binaryformat "github.com/tetratelabs/wazero/internal/wasm/binary"
-	"github.com/tetratelabs/wazero/sys"
+	"github.com/go-wasmcontainers/wazero/api"
+	experimentalapi "github.com/go-wasmcontainers/wazero/experimental"
+	"github.com/go-wasmcontainers/wazero/internal/engine/interpreter"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo"
+	"github.com/go-wasmcontainers/wazero/internal/expctxkeys"
+	"github.com/go-wasmcontainers/wazero/internal/platform"
+	internalsock "github.com/go-wasmcontainers/wazero/internal/sock"
+	internalsys "github.com/go-wasmcontainers/wazero/internal/sys"
+	"github.com/go-wasmcontainers/wazero/internal/wasm"
+	binaryformat "github.com/go-wasmcontainers/wazero/internal/wasm/binary"
+	"github.com/go-wasmcontainers/wazero/sys"
 )
 
 // Runtime allows embedding of WebAssembly modules.

@@ -9,8 +9,8 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"github.com/tetratelabs/wazero/experimental/sys"
-	socketapi "github.com/tetratelabs/wazero/internal/sock"
+	"github.com/go-wasmcontainers/wazero/experimental/sys"
+	socketapi "github.com/go-wasmcontainers/wazero/internal/sock"
 )
 
 const (
