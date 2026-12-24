@@ -226,6 +226,9 @@ const (
 //     support compiler. Use NewRuntimeConfig to safely detect and fallback to
 //     NewRuntimeConfigInterpreter if needed.
 //
+//   - With experimental.CoreFeaturesThreads enabled, this uses the interpreter
+//     on arm64 CPUs without the Large System Extensions (LSE).
+//
 //   - If you are using wazero in buildmode=c-archive or c-shared, make sure that you set up the alternate signal stack
 //     by using, e.g. `sigaltstack` combined with `SA_ONSTACK` flag on `sigaction` on Linux,
 //     before calling any api.Function. This is because the Go runtime does not set up the alternate signal stack

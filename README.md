@@ -106,6 +106,9 @@ We also test cross compilation for many `GOOS` and `GOARCH` combinations.
     tested only on amd64.
   * macOS is tested only on arm64.
 
+The compiler's atomics need the Large System Extensions (LSE) on arm64. On a CPU
+without them, a runtime with the threads feature enabled uses the interpreter.
+
 On OpenBSD, the compiler's native stacks are limited, for the whole process, to
 half of the data size limit (`ulimit -d`); a call which needs more fails.
 Stacks of up to 64 KiB are always allowed.
