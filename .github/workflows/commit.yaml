@@ -252,6 +252,16 @@ jobs:
           GOARCH: ${{ matrix.platform.arch }}
           CGO_ENABLED: 0
 
+      - name: Build CoreMark for wasm
+        if: matrix.platform.arch == 'amd64'
+        shell: bash
+        run: |
+          command -v wasm-ld || sudo apt-get install -y lld
+          cd internal/integration_test/coremark
+          clang --target=wasm32 -O3 -ffreestanding -nostdlib -Itestdata -Itestdata/port \
+            -Wl,--no-entry -Wl,--export=main -o "${GITHUB_WORKSPACE}/_tests/coremark.wasm" \
+            testdata/*.c testdata/port/core_portme.c
+
       - name: Start the OpenBSD VM
         uses: cross-platform-actions/action@v1.9.0
         with:
@@ -267,6 +277,19 @@ jobs:
           mount
           export WAZEROCLI=./wazerocli
           find _tests -name "*.test" | xargs -t -Itestbin nice testbin -test.short -test.v
+
+      # Ratios between engines on one VM, not reportable CoreMark scores. Only
+      # where the VM is not emulated.
+      - name: CoreMark, interpreter, compiler and native
+        if: matrix.platform.arch == 'amd64'
+        run: |
+          set -eu
+          src=internal/integration_test/coremark/testdata
+          cc --version
+          cc -O3 -I$src -I$src/port -o _tests/coremark.native $src/*.c $src/port/core_portme.c
+          sysctl hw.ncpu hw.model
+          "$(find _tests -name coremark.test)" -test.v -test.run TestCoreMark \
+            -coremark.wasm=_tests/coremark.wasm -coremark.native=_tests/coremark.native
 
   test_vm:
     name: amd64, ${{ matrix.os.name }}
