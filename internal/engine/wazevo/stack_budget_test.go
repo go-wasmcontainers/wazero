@@ -1,6 +1,7 @@
 package wazevo
 
 import (
+	"errors"
 	"syscall"
 	"testing"
 	"time"
@@ -8,10 +9,10 @@ import (
 	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
-func TestStackGCPacer(t *testing.T) {
+func TestStackBudget_reserve(t *testing.T) {
 	collections := 0
 	collect := func() { collections++ }
-	b := newStackGCPacer(100)
+	b := newStackBudget(100, 1000)
 
 	b.reserve(100, collect)
 	require.Equal(t, 0, collections)
@@ -34,6 +35,41 @@ func TestStackGCPacer(t *testing.T) {
 	b.limit.Store(10)
 	b.release(1)
 	require.Equal(t, int64(10), b.limit.Load())
+}
+
+func TestStackBudget_exceeded(t *testing.T) {
+	const size, budget = 1 << 20, 10 << 20
+	b := newStackBudget(1<<30, budget)
+	nothing, noSleep := func() {}, func(time.Duration) {}
+	mapped := 0
+	mapStack := func() error { mapped++; return nil }
+
+	// Stacks add up to exactly the budget, and the next one is refused.
+	var err error
+	for i := 0; i < 100 && err == nil; i++ {
+		err = b.charge(size, mapStack, nothing, noSleep)
+	}
+	require.True(t, errors.Is(err, errStackBudget))
+	require.Equal(t, 10, mapped)
+	require.Equal(t, int64(budget), b.mapped.Load())
+
+	// An initial stack is still mapped; anything larger is not.
+	require.NoError(t, b.charge(unrefusedStackBytes, mapStack, nothing, noSleep))
+	require.Equal(t, 11, mapped)
+	err = b.charge(unrefusedStackBytes+1, mapStack, nothing, noSleep)
+	require.True(t, errors.Is(err, errStackBudget))
+	require.Equal(t, 11, mapped)
+	b.release(unrefusedStackBytes)
+
+	// A collection which releases a dead stack lets the mapping through.
+	require.NoError(t, b.charge(size, mapStack, func() { b.release(size) }, noSleep))
+	require.Equal(t, 12, mapped)
+	require.Equal(t, int64(budget), b.mapped.Load())
+
+	// A mapping which fails is not accounted for.
+	b.release(size)
+	require.Equal(t, syscall.EINVAL, b.charge(size, func() error { return syscall.EINVAL }, nothing, noSleep))
+	require.Equal(t, int64(budget-size), b.mapped.Load())
 }
 
 func TestRetryOnENOMEM(t *testing.T) {

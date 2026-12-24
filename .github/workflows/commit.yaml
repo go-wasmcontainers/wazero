@@ -291,6 +291,20 @@ jobs:
           "$(find _tests -name coremark.test)" -test.v -test.run TestCoreMark \
             -coremark.wasm=_tests/coremark.wasm -coremark.native=_tests/coremark.native
 
+      # The VM's root is mounted wxallowed. A memory file system is not: run the
+      # compiler from there too, so that it is known not to need the flag.
+      - name: Compiler on a mount without wxallowed
+        run: |
+          set -eu
+          sudo mount_mfs -s 1g swap /mnt
+          mount | grep ' on /mnt '
+          if mount | grep ' on /mnt ' | grep wxallowed; then exit 1; fi
+          find _tests -type f \( -name platform.test -o -name wazevo.test -o -path '*spectest*' -name '*.test' \) |
+            sudo cpio -pd /mnt
+          test -x "$(find /mnt -name platform.test)"
+          test -x "$(find /mnt -name wazevo.test)"
+          find /mnt -name "*.test" | xargs -t -Itestbin nice testbin -test.short
+
   test_vm:
     name: amd64, ${{ matrix.os.name }}
     runs-on: ubuntu-24.04
