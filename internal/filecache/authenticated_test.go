@@ -171,6 +171,30 @@ func testAuthenticatedCache(t *testing.T, auth Authenticator) {
 		requireHit(t, c, testKey)
 	})
 
+	// An entry which cannot be opened or read is an error, not a refusal: it is
+	// reported and kept.
+	failing := map[string]func(*os.Root, string) (io.ReadCloser, error){
+		"open error": func(*os.Root, string) (io.ReadCloser, error) {
+			return io.NopCloser(bytes.NewReader(nil)), io.ErrClosedPipe
+		},
+		"read error": func(*os.Root, string) (io.ReadCloser, error) {
+			return io.NopCloser(errorReader{}), nil
+		},
+	}
+	for name, open := range failing {
+		t.Run(name, func(t *testing.T) {
+			c := newTestCache(t.TempDir(), auth)
+			p, _ := requireEntry(t, c)
+			c.open = open
+			content, ok, err := c.Get(testKey)
+			require.Equal(t, io.ErrClosedPipe, err)
+			require.False(t, ok)
+			require.Nil(t, content)
+			_, err = os.Lstat(p)
+			require.NoError(t, err)
+		})
+	}
+
 	t.Run("content error", func(t *testing.T) {
 		c := newTestCache(t.TempDir(), auth)
 		require.Equal(t, io.ErrClosedPipe, c.Add(testKey, errorReader{}))

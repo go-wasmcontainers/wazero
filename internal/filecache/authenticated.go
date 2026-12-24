@@ -86,7 +86,11 @@ func NewAuthenticated(dir string, auth Authenticator, binding ...string) Cache {
 		prefix = binary.LittleEndian.AppendUint64(prefix, uint64(len(b)))
 		prefix = append(prefix, b...)
 	}
-	return &authenticatedCache{files: newFileCache(dir), auth: auth, prefix: prefix, maxSize: MaxEntrySize}
+	return &authenticatedCache{files: newFileCache(dir), auth: auth, prefix: prefix, maxSize: MaxEntrySize, open: openInRoot}
+}
+
+func openInRoot(root *os.Root, name string) (io.ReadCloser, error) {
+	return root.Open(name)
 }
 
 type authenticatedCache struct {
@@ -95,6 +99,8 @@ type authenticatedCache struct {
 	prefix []byte
 	// maxSize is MaxEntrySize, except in tests.
 	maxSize int64
+	// open is openInRoot, except in tests.
+	open func(root *os.Root, name string) (io.ReadCloser, error)
 }
 
 // message returns the authenticated bytes of an entry, with room for size bytes
@@ -144,7 +150,7 @@ func (c *authenticatedCache) read(key Key) ([]byte, error) {
 		return nil, errRefused
 	}
 
-	f, err := root.Open(name)
+	f, err := c.open(root, name)
 	if err != nil {
 		return nil, err
 	}
