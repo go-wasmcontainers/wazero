@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"hash/crc32"
 	"io"
@@ -149,6 +150,10 @@ func (e *engine) getCompiledModuleFromCache(module *wasm.Module) (cm *compiledMo
 
 var magic = []byte{'W', 'A', 'Z', 'E', 'V', 'O'}
 
+// maxPreallocation bounds the capacity reserved for a count read from a cache
+// entry.
+const maxPreallocation = 1024
+
 func serializeCompiledModule(wazeroVersion string, cm *compiledModule) io.Reader {
 	buf := bytes.NewBuffer(nil)
 	// First 6 byte: WAZEVO header.
@@ -238,8 +243,21 @@ func deserializeCompiledModule(wazeroVersion string, rc io.ReadCloser) (cm *comp
 		return
 	}
 
+	// The counts below are untrusted: they never size an allocation by
+	// themselves, the slices grow with what is actually read.
 	functionsNum := binary.LittleEndian.Uint32(header[len(header)-4:])
-	cm = &compiledModule{functionOffsets: make([]int, functionsNum), executables: &executables{}}
+	cm = &compiledModule{
+		functionOffsets: make([]int, 0, min(functionsNum, maxPreallocation)),
+		executables:     &executables{},
+	}
+
+	// Release the code segment of an entry which is not returned.
+	var mapped []byte
+	defer func() {
+		if mapped != nil && (err != nil || staleCache) {
+			_ = platform.MunmapCodeSegment(mapped)
+		}
+	}()
 
 	var eightBytes [8]byte
 	for i := uint32(0); i < functionsNum; i++ {
@@ -249,12 +267,17 @@ func deserializeCompiledModule(wazeroVersion string, rc io.ReadCloser) (cm *comp
 			err = fmt.Errorf("compilationcache: error reading func[%d] executable offset: %v", i, err)
 			return
 		}
-		cm.functionOffsets[i] = int(offset)
+		cm.functionOffsets = append(cm.functionOffsets, int(offset))
 	}
 
 	executableLen, err := readUint64(reader, &eightBytes)
 	if err != nil {
 		err = fmt.Errorf("compilationcache: error reading executable size: %v", err)
+		return
+	}
+
+	if executableLen > filecache.MaxEntrySize {
+		err = fmt.Errorf("compilationcache: executable too large (len=%d)", executableLen)
 		return
 	}
 
@@ -264,6 +287,7 @@ func deserializeCompiledModule(wazeroVersion string, rc io.ReadCloser) (cm *comp
 			err = fmt.Errorf("compilationcache: error mmapping executable (len=%d): %v", executableLen, err)
 			return nil, false, err
 		}
+		mapped = executable
 
 		_, err = io.ReadFull(reader, executable)
 		if err != nil {
@@ -295,6 +319,9 @@ func deserializeCompiledModule(wazeroVersion string, rc io.ReadCloser) (cm *comp
 			err = fmt.Errorf("compilationcache: error reading source map length: %v", err)
 			return nil, false, err
 		}
+		if len(cm.executable) == 0 {
+			return nil, false, errors.New("compilationcache: source map without executable")
+		}
 		executableOffset := uintptr(unsafe.Pointer(&cm.executable[0]))
 		for i := uint64(0); i < sourceMapLen; i++ {
 			wasmBinaryOffset, err := readUint64(reader, &eightBytes)
@@ -319,7 +346,7 @@ func deserializeCompiledModule(wazeroVersion string, rc io.ReadCloser) (cm *comp
 	}
 	tableLen := binary.LittleEndian.Uint32(eightBytes[:4])
 	if tableLen > 0 {
-		cm.tryTableInfo = make([]wazevoapi.TryTableInfo, tableLen)
+		cm.tryTableInfo = make([]wazevoapi.TryTableInfo, 0, min(tableLen, maxPreallocation))
 		for i := uint32(0); i < tableLen; i++ {
 			if _, err = io.ReadFull(reader, eightBytes[:5]); err != nil {
 				return nil, false, fmt.Errorf("compilationcache: error reading try_table[%d] header: %v", i, err)
@@ -330,21 +357,21 @@ func deserializeCompiledModule(wazeroVersion string, rc io.ReadCloser) (cm *comp
 				return nil, false, fmt.Errorf("compilationcache: error reading catch clause count for try_table[%d]: %v", i, err)
 			}
 			clauseCount := binary.LittleEndian.Uint32(eightBytes[:4])
-			clauses := make([]wazevoapi.CatchClauseInstance, clauseCount)
+			clauses := make([]wazevoapi.CatchClauseInstance, 0, min(clauseCount, maxPreallocation))
 			for j := uint32(0); j < clauseCount; j++ {
 				if _, err = io.ReadFull(reader, eightBytes[:5]); err != nil {
 					return nil, false, fmt.Errorf("compilationcache: error reading catch clause[%d][%d]: %v", i, j, err)
 				}
-				clauses[j] = wazevoapi.CatchClauseInstance{
+				clauses = append(clauses, wazevoapi.CatchClauseInstance{
 					Kind:     eightBytes[0],
 					TagIndex: binary.LittleEndian.Uint32(eightBytes[1:5]),
-				}
+				})
 			}
-			cm.tryTableInfo[i] = wazevoapi.TryTableInfo{
+			cm.tryTableInfo = append(cm.tryTableInfo, wazevoapi.TryTableInfo{
 				CatchClauses: clauses,
 				NumLocals:    numLocals,
 				ReuseLocals:  reuseLocals,
-			}
+			})
 		}
 	}
 	return

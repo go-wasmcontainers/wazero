@@ -52,10 +52,16 @@ func NewCompilationCache() CompilationCache {
 // The contents written into dirname are wazero-version specific, meaning different versions of
 // wazero will duplicate entries for the same input wasm.
 //
-// Note: The embedder must safeguard this directory from external changes.
-func NewCompilationCacheWithDir(dirname string) (CompilationCache, error) {
-	c := &cache{}
-	err := c.ensuresFileCache(dirname, version.GetWazeroVersion())
+// Note: The embedder must safeguard this directory from external changes, as it
+// holds native code. Without an option, only accidental corruption is detected.
+// Where this cannot be guaranteed, use WithCacheKey or WithCacheVerifier.
+func NewCompilationCacheWithDir(dirname string, opts ...CacheOption) (CompilationCache, error) {
+	auth, err := authenticator(opts)
+	if err != nil {
+		return nil, err
+	}
+	c := &cache{auth: auth}
+	err = c.ensuresFileCache(dirname, version.GetWazeroVersion())
 	return c, err
 }
 
@@ -65,6 +71,8 @@ type cache struct {
 	// Runtime, and its lifetime is not bound to them. Instead, the engine is alive until Cache.Close is called.
 	engs      [engineKindCount]wasm.Engine
 	fileCache filecache.Cache
+	// auth is nil unless a CacheOption was given.
+	auth      filecache.Authenticator
 	initOnces [engineKindCount]sync.Once
 }
 
@@ -104,7 +112,11 @@ func (c *cache) ensuresFileCache(dir string, wazeroVersion string) error {
 		return err
 	}
 
-	c.fileCache = filecache.New(dirname)
+	if c.auth == nil {
+		c.fileCache = filecache.New(dirname)
+	} else {
+		c.fileCache = filecache.NewAuthenticated(dirname, c.auth, wazeroVersion, goruntime.GOARCH, goruntime.GOOS)
+	}
 	return nil
 }
 

@@ -41,6 +41,29 @@ during `Runtime.CompileModule`. This means your WebAssembly functions execute
 natively at runtime. Compiler is faster than Interpreter, often by order of
 magnitude (10x) or more. This is done without host-specific dependencies.
 
+#### Compilation cache
+
+`wazero.NewCompilationCacheWithDir` keeps compiled code on disk, and that code
+is executed as-is. By default an entry is only protected against accidents
+(CRC32-C): whoever can write to the directory can run native code in your
+process. If someone else can write there, authenticate the entries:
+
+```go
+// A cache written and read by holders of the same secret key.
+cc, err := wazero.NewCompilationCacheWithDir(dir, wazero.WithCacheKey(key))
+
+// A cache produced elsewhere, for example when building an image.
+cc, err := wazero.NewCompilationCacheWithDir(dir, wazero.WithCacheSigner(private))
+// Then on the host which runs it, which never writes to it.
+cc, err := wazero.NewCompilationCacheWithDir(dir, wazero.WithCacheVerifier(public))
+```
+
+An entry which is refused is never executed: the module is compiled again. Keep
+the secret key out of reach of whoever can write to the directory. This does not
+protect against an attacker who can also read the key, or modify the process,
+and an older entry made with the same key for the same module, wazero version
+and platform is still accepted.
+
 ### Conformance
 
 Both runtimes pass WebAssembly Core [1.0][3] and [2.0][4] specification tests
