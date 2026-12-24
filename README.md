@@ -106,6 +106,10 @@ We also test cross compilation for many `GOOS` and `GOARCH` combinations.
     tested only on amd64.
   * macOS is tested only on arm64.
 
+On OpenBSD, the compiler's native stacks are limited, for the whole process, to
+half of the data size limit (`ulimit -d`); a call which needs more fails.
+Stacks of up to 64 KiB are always allowed.
+
 wazero has no dependencies and doesn't require CGO. This means it can also be
 embedded in an application that doesn't use an operating system. This is a main
 differentiator between wazero and alternatives.

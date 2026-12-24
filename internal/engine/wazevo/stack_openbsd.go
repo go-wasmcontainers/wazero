@@ -1,6 +1,7 @@
 package wazevo
 
 import (
+	"math"
 	"runtime"
 	"time"
 
@@ -16,13 +17,21 @@ type stackMapping struct{ mem []byte }
 
 // stacks is shared by every runtime of the process, as the limit on mapped
 // memory is.
-var stacks = newStackGCPacer(256 << 20)
+var stacks = newStackBudget(256<<20, maxStackBytes())
+
+// maxStackBytes is half of the data size limit (ulimit -d), leaving the other
+// half to the Go heap, whose failure to map memory is fatal to the process.
+func maxStackBytes() int64 {
+	limit := unix.Rlimit{Cur: math.MaxInt64}
+	if err := unix.Getrlimit(unix.RLIMIT_DATA, &limit); err != nil {
+		panic(err)
+	}
+	return int64(min(uint64(limit.Cur), math.MaxInt64) / 2)
+}
 
 func allocateStack(size int) ([]byte, *stackMapping) {
-	stacks.reserve(int64(size), runtime.GC)
-
 	var mem []byte
-	err := retryOnENOMEM(func() (err error) {
+	err := stacks.charge(int64(size), func() (err error) {
 		mem, err = unix.Mmap(
 			-1,
 			0,
@@ -33,7 +42,6 @@ func allocateStack(size int) ([]byte, *stackMapping) {
 		return
 	}, runtime.GC, time.Sleep)
 	if err != nil {
-		stacks.release(int64(size))
 		panic(err)
 	}
 	owner := &stackMapping{mem: mem}
