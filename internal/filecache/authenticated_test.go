@@ -74,16 +74,8 @@ func TestAuthenticatedCache(t *testing.T) {
 }
 
 func testAuthenticatedCache(t *testing.T, auth Authenticator) {
-	t.Run("round trip", func(t *testing.T) {
-		c := newTestCache(t.TempDir(), auth)
-		requireMiss(t, c, testKey)
-		requireEntry(t, c)
-		requireHit(t, c, testKey)
-		require.NoError(t, c.Delete(testKey))
-		requireMiss(t, c, testKey)
-	})
-
-	// Neither a missing directory nor a missing entry is a failure.
+	// Neither a missing directory nor a missing entry is a failure. These come
+	// first: they capture the panic the other cases would die of.
 	for name, dir := range map[string]string{
 		"directory not exist": filepath.Join(t.TempDir(), "nope"),
 		"entry not exist":     t.TempDir(),
@@ -94,6 +86,15 @@ func testAuthenticatedCache(t *testing.T, auth Authenticator) {
 			}))
 		})
 	}
+
+	t.Run("round trip", func(t *testing.T) {
+		c := newTestCache(t.TempDir(), auth)
+		requireMiss(t, c, testKey)
+		requireEntry(t, c)
+		requireHit(t, c, testKey)
+		require.NoError(t, c.Delete(testKey))
+		requireMiss(t, c, testKey)
+	})
 
 	t.Run("directory is a file", func(t *testing.T) {
 		p := filepath.Join(t.TempDir(), "file")
@@ -176,12 +177,6 @@ func testAuthenticatedCache(t *testing.T, auth Authenticator) {
 		c.maxSize++
 		requireEntry(t, c)
 		requireHit(t, c, testKey)
-	})
-
-	// There is nothing to refuse, delete or read where there is no entry.
-	t.Run("no entry", func(t *testing.T) {
-		c := newTestCache(t.TempDir(), auth)
-		require.NoError(t, require.CapturePanic(func() { requireMiss(t, c, testKey) }))
 	})
 
 	// An entry which cannot be opened or read is an error, not a refusal: it is
