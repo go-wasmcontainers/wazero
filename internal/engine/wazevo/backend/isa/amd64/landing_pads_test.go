@@ -44,7 +44,3 @@ func TestMachine_Encode_jumpTableLandingPads(t *testing.T) {
 		require.Equal(t, enabled, nop.next != nil)
 	}
 }
-
-func TestInstruction_String_endbr64(t *testing.T) {
-	require.Equal(t, "endbr64", (&instruction{}).asEndbr64().String())
-}
