@@ -51,7 +51,7 @@ func (b *stackBudget) release(n int64) {
 func retryOnENOMEM(mapStack func() error, collect func(), sleep func(time.Duration)) (err error) {
 	for attempt := range mapAttempts {
 		if err = mapStack(); !errors.Is(err, syscall.ENOMEM) || attempt == mapAttempts-1 {
-			break
+			return
 		}
 		collect()
 		sleep(time.Millisecond << attempt)
