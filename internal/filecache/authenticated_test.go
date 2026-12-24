@@ -178,6 +178,12 @@ func testAuthenticatedCache(t *testing.T, auth Authenticator) {
 		requireHit(t, c, testKey)
 	})
 
+	// There is nothing to refuse, delete or read where there is no entry.
+	t.Run("no entry", func(t *testing.T) {
+		c := newTestCache(t.TempDir(), auth)
+		require.NoError(t, require.CapturePanic(func() { requireMiss(t, c, testKey) }))
+	})
+
 	// An entry which cannot be opened or read is an error, not a refusal: it is
 	// reported and kept.
 	failing := map[string]func(*os.Root, string) (io.ReadCloser, error){
