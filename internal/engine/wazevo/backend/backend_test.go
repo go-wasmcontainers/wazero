@@ -2316,6 +2316,7 @@ L1 (SSA Block: blk1):
 	ldr x30, [sp], #0x10
 	ret
 L3 (SSA Block: blk3):
+	bti jc
 	ldr x9, [x8, #0x4d8]
 	ldr w10, [sp, #0x18]
 	str w10, [x9]
