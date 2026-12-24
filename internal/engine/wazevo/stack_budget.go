@@ -13,7 +13,7 @@ import (
 // Go runtime down. The types below ask for a collection as stacks are mapped.
 
 // mapAttempts bounds the retries of a mapping refused with ENOMEM. The pauses
-// double from a millisecond, so giving up takes about half a second.
+// double from a millisecond, so giving up takes about a second.
 const mapAttempts = 10
 
 // stackBudget requests a garbage collection every time the mapped bytes have
@@ -49,11 +49,12 @@ func (b *stackBudget) release(n int64) {
 // retryOnENOMEM calls mapStack until it returns something else than ENOMEM,
 // collecting and giving the cleanups time to run between attempts.
 func retryOnENOMEM(mapStack func() error, collect func(), sleep func(time.Duration)) (err error) {
-	for attempt := 0; ; attempt++ {
-		if err = mapStack(); !errors.Is(err, syscall.ENOMEM) || attempt == mapAttempts-1 {
-			return
+	for attempt := range mapAttempts {
+		if err = mapStack(); !errors.Is(err, syscall.ENOMEM) {
+			break
 		}
 		collect()
 		sleep(time.Millisecond << attempt)
 	}
+	return
 }
