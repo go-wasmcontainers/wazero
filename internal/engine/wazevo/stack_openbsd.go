@@ -16,7 +16,7 @@ type stackMapping struct{ mem []byte }
 
 // stacks is shared by every runtime of the process, as the limit on mapped
 // memory is.
-var stacks = newStackBudget(256 << 20)
+var stacks = newStackGCPacer(256 << 20)
 
 func allocateStack(size int) ([]byte, *stackMapping) {
 	stacks.reserve(int64(size), runtime.GC)

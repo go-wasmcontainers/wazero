@@ -8,10 +8,10 @@ import (
 	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
-func TestStackBudget(t *testing.T) {
+func TestStackGCPacer(t *testing.T) {
 	collections := 0
 	collect := func() { collections++ }
-	b := newStackBudget(100)
+	b := newStackGCPacer(100)
 
 	b.reserve(100, collect)
 	require.Equal(t, 0, collections)

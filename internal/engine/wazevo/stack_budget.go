@@ -16,22 +16,22 @@ import (
 // double from a millisecond, so giving up takes about half a second.
 const mapAttempts = 10
 
-// stackBudget requests a garbage collection every time the mapped bytes have
-// grown by step.
-type stackBudget struct {
+// stackGCPacer requests a garbage collection every time the mapped bytes have
+// grown by step. It bounds nothing and refuses nothing.
+type stackGCPacer struct {
 	step          int64
 	mapped, limit atomic.Int64
 }
 
-func newStackBudget(step int64) *stackBudget {
-	b := &stackBudget{step: step}
+func newStackGCPacer(step int64) *stackGCPacer {
+	b := &stackGCPacer{step: step}
 	b.limit.Store(step)
 	return b
 }
 
 // reserve accounts for n bytes about to be mapped, calling collect first if
 // they cross the limit.
-func (b *stackBudget) reserve(n int64, collect func()) {
+func (b *stackGCPacer) reserve(n int64, collect func()) {
 	if mapped := b.mapped.Add(n); mapped > b.limit.Load() {
 		b.limit.Store(mapped + b.step)
 		collect()
@@ -39,7 +39,7 @@ func (b *stackBudget) reserve(n int64, collect func()) {
 }
 
 // release accounts for n bytes unmapped, and brings the limit back down.
-func (b *stackBudget) release(n int64) {
+func (b *stackGCPacer) release(n int64) {
 	next := b.mapped.Add(-n) + b.step
 	if limit := b.limit.Load(); next < limit {
 		b.limit.CompareAndSwap(limit, next)
