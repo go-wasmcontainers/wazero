@@ -148,18 +148,29 @@ func NewRuntime(ctx context.Context) Runtime {
 	return NewRuntimeWithConfig(ctx, NewRuntimeConfig())
 }
 
+// resolveEngineKind returns the engine to run for the configured kind.
+//
+// The compiler also gives way to the interpreter when configured explicitly, if
+// only the threads feature makes it unsupported: its atomics are LSE
+// instructions on arm64, which would kill the process on a CPU without them.
+func resolveEngineKind(kind engineKind, features api.CoreFeatures, supports func(api.CoreFeatures) bool) engineKind {
+	switch {
+	case kind == engineKindAuto && supports(features):
+		return engineKindCompiler
+	case kind == engineKindAuto:
+		return engineKindInterpreter
+	case kind == engineKindCompiler && !supports(features) &&
+		supports(features.SetEnabled(experimentalapi.CoreFeaturesThreads, false)):
+		return engineKindInterpreter
+	}
+	return kind
+}
+
 // NewRuntimeWithConfig returns a runtime with the given configuration.
 func NewRuntimeWithConfig(ctx context.Context, rConfig RuntimeConfig) Runtime {
 	config := rConfig.(*runtimeConfig)
-	configKind := config.engineKind
+	configKind := resolveEngineKind(config.engineKind, config.enabledFeatures, platform.CompilerSupports)
 	configEngine := config.newEngine
-	if configKind == engineKindAuto {
-		if platform.CompilerSupports(config.enabledFeatures) {
-			configKind = engineKindCompiler
-		} else {
-			configKind = engineKindInterpreter
-		}
-	}
 	if configEngine == nil {
 		if configKind == engineKindCompiler {
 			configEngine = wazevo.NewEngine
