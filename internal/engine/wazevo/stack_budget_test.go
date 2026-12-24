@@ -38,15 +38,16 @@ func TestStackBudget(t *testing.T) {
 
 func TestRetryOnENOMEM(t *testing.T) {
 	for _, tc := range []struct {
-		name                      string
-		errs                      []error
-		expected                  error
-		expectedCalls, maxPauseMs int
+		name                       string
+		errs                       []error
+		expected                   error
+		expectedCalls, collections int
+		maxPauseMs                 int
 	}{
 		{name: "success", errs: []error{nil}, expectedCalls: 1},
 		{name: "other error", errs: []error{syscall.EINVAL}, expected: syscall.EINVAL, expectedCalls: 1},
-		{name: "recovers", errs: []error{syscall.ENOMEM, syscall.ENOMEM, nil}, expectedCalls: 3, maxPauseMs: 2},
-		{name: "gives up", errs: []error{syscall.ENOMEM}, expected: syscall.ENOMEM, expectedCalls: mapAttempts, maxPauseMs: 256},
+		{name: "recovers", errs: []error{syscall.ENOMEM, syscall.ENOMEM, nil}, expectedCalls: 3, collections: 2, maxPauseMs: 2},
+		{name: "gives up", errs: []error{syscall.ENOMEM}, expected: syscall.ENOMEM, expectedCalls: mapAttempts, collections: mapAttempts, maxPauseMs: 512},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			calls, collections := 0, 0
@@ -62,7 +63,7 @@ func TestRetryOnENOMEM(t *testing.T) {
 			)
 			require.Equal(t, tc.expected, err)
 			require.Equal(t, tc.expectedCalls, calls)
-			require.Equal(t, tc.expectedCalls-1, collections)
+			require.Equal(t, tc.collections, collections)
 			require.Equal(t, time.Duration(tc.maxPauseMs)*time.Millisecond, longest)
 		})
 	}
