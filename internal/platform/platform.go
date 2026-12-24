@@ -22,7 +22,13 @@ func CompilerSupports(features api.CoreFeatures) bool {
 }
 
 func compilerPlatformSupports(features api.CoreFeatures) bool {
-	switch runtime.GOOS {
+	return compilerSupportsOS(runtime.GOOS, features)
+}
+
+// compilerSupportsOS takes the OS as an argument so that the list of supported
+// ones can be tested from any of them.
+func compilerSupportsOS(goos string, features api.CoreFeatures) bool {
+	switch goos {
 	case "linux", "android", "darwin", "freebsd", "openbsd", "netbsd", "windows":
 		if runtime.GOARCH == "arm64" {
 			if features.IsEnabled(experimental.CoreFeaturesThreads) {
