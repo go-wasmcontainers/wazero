@@ -1,6 +1,7 @@
 package amd64
 
 import (
+	"context"
 	"testing"
 
 	"github.com/tetratelabs/wazero/internal/engine/wazevo/wazevoapi"
@@ -24,4 +25,26 @@ func TestMachine_linkLandingPad(t *testing.T) {
 			require.Equal(t, cur, root.next)
 		}
 	}
+}
+
+// Jump table targets get a pad only where the target needs one.
+func TestMachine_Encode_jumpTableLandingPads(t *testing.T) {
+	defer func(v bool) { wazevoapi.LandingPadsEnabled = v }(wazevoapi.LandingPadsEnabled)
+
+	for _, enabled := range []bool{false, true} {
+		wazevoapi.LandingPadsEnabled = enabled
+		_, _, m := newSetupWithMockContext()
+		nop := m.allocateNop()
+		pos := m.labelPositionPool.GetOrAllocate(1)
+		pos.begin, pos.end = nop, nop
+		m.jmpTableTargets = [][]uint32{{1}}
+		m.jmpTableTargetsNext = 1
+
+		require.NoError(t, m.Encode(context.Background()))
+		require.Equal(t, enabled, nop.next != nil)
+	}
+}
+
+func TestInstruction_String_endbr64(t *testing.T) {
+	require.Equal(t, "endbr64", (&instruction{}).asEndbr64().String())
 }
