@@ -83,10 +83,17 @@ func testAuthenticatedCache(t *testing.T, auth Authenticator) {
 		requireMiss(t, c, testKey)
 	})
 
-	t.Run("directory not exist", func(t *testing.T) {
-		c := newTestCache(filepath.Join(t.TempDir(), "nope"), auth)
-		requireMiss(t, c, testKey)
-	})
+	// Neither a missing directory nor a missing entry is a failure.
+	for name, dir := range map[string]string{
+		"directory not exist": filepath.Join(t.TempDir(), "nope"),
+		"entry not exist":     t.TempDir(),
+	} {
+		t.Run(name, func(t *testing.T) {
+			require.NoError(t, require.CapturePanic(func() {
+				requireMiss(t, newTestCache(dir, auth), testKey)
+			}))
+		})
+	}
 
 	t.Run("directory is a file", func(t *testing.T) {
 		p := filepath.Join(t.TempDir(), "file")
@@ -212,6 +219,12 @@ func TestAuthenticatedCache_verifyOnly(t *testing.T) {
 	dir := t.TempDir()
 	signer := newTestCache(dir, NewEd25519(public, private))
 	verifier := newTestCache(dir, NewEd25519(public, nil))
+
+	// A verifier has no tag to give.
+	require.NoError(t, require.CapturePanic(func() {
+		_, canTag := verifier.auth.Tag(testContent)
+		require.False(t, canTag)
+	}))
 
 	// Nothing is written.
 	require.NoError(t, verifier.Add(testKey, bytes.NewReader(testContent)))
