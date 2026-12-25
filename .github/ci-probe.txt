@@ -1,0 +1,2 @@
+Temporary probe: does a pull request on this fork start GitHub Actions runs?
+Pull request #1 has received none since 2026-12-24 22:39Z. This branch is never merged.
