@@ -12,6 +12,12 @@ on:
       - '**/*.md'
       - 'site/**'
       - 'netlify.toml'
+  workflow_dispatch:  # runs the full matrix on any branch
+
+# This fork trims what a pull request runs: GitHub disabled Actions on it for
+# the scale of its usage, and upstream already covers these platforms. A job or
+# matrix entry gated on the event still runs on push to main and on
+# workflow_dispatch.
 
 env:  # Update this prior to requiring a higher minor version in go.mod
   GO_VERSION: "1.26"
@@ -65,16 +71,10 @@ jobs:
     strategy:
       fail-fast: false  # don't fail fast as sometimes failures are arch/OS specific
       matrix:  # Use versions consistent with wazero's Go support policy.
-        platform:
-        - os: ubuntu-24.04
-          arch: amd64
-        - os: windows-2025
-          arch: amd64
-        - os: macos-26
-          arch: arm64
-        go-version:
-          - "1.26"  # Current Go version
-          - "1.25"  # Floor Go version of wazero (current - 1)
+        # A pull request runs linux/amd64 on the current Go version only.
+        platform: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"ubuntu-24.04","arch":"amd64"}]' || '[{"os":"ubuntu-24.04","arch":"amd64"},{"os":"windows-2025","arch":"amd64"},{"os":"macos-26","arch":"arm64"}]') }}
+        # Current and floor (current - 1) Go versions of wazero.
+        go-version: ${{ fromJSON(github.event_name == 'pull_request' && '["1.26"]' || '["1.26","1.25"]') }}
 
     steps:
 
@@ -109,6 +109,7 @@ jobs:
 
   test_scratch:
     name: ${{ matrix.platform.arch }}, Linux (scratch), Go-${{ matrix.go-version }}${{ matrix.platform.no_prot_exec && ', no-prot-exec' }}
+    if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.platform.os }}
     strategy:
       fail-fast: false  # don't fail fast as sometimes failures are arch/OS specific
@@ -177,6 +178,7 @@ jobs:
 
   test_bsd:
     name: amd64, ${{ matrix.os.name }}
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false  # don't fail fast as sometimes failures are OS specific
@@ -219,6 +221,7 @@ jobs:
 
   test_vm:
     name: amd64, ${{ matrix.os.name }}
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false  # don't fail fast as sometimes failures are OS specific
@@ -264,6 +267,7 @@ jobs:
   # run full-length fuzzing while trying to find low-hanging frontend bugs.
   fuzz:
     name: Minimal Fuzzing (${{ matrix.platform.os }}, ${{ matrix.platform.arch }})
+    if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.platform.os }}
     strategy:
       fail-fast: false  # don't fail fast as sometimes failures are arch/OS specific
@@ -297,10 +301,6 @@ jobs:
 
       - run: cargo install cargo-fuzz
         if: steps.cache.outputs.cache-hit != 'true'
-      # Run fuzzing only for a minute, not a full-length intensive one, but 60 seconds seems enough to find minor "front-end"
-      # bugs which might exist in binary parser, validation, or instantiation phase while not pressuring CI jobs.
-      - run: make fuzz fuzz_timeout_seconds=60
-        if: ${{ github.event_name  == 'pull_request' }}
-      # Run a bit longer on main branch push!
+      # Not a full-length intensive run: enough to find minor "front-end" bugs
+      # which might exist in the binary parser, validation or instantiation phase.
       - run: make fuzz fuzz_timeout_seconds=180
-        if: ${{ github.event_name  == 'push' }}

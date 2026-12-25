@@ -2,10 +2,9 @@
 ---
 name: internal-images
 
-# Refresh the tags once a day. This limits impact of rate-limited images. See RATIONALE.md
+# Upstream refreshes the tags once a day, to limit the impact of rate-limited
+# images (see RATIONALE.md). This fork has no schedule.
 on:
-  schedule:
-    - cron: "23 3 * * *"
   workflow_dispatch:  # Allows manual refresh
 
 # This builds images and pushes them to ghcr.io/tetratelabs/wazero/internal-$tag

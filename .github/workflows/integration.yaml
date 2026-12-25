@@ -1,11 +1,8 @@
 name: Standard Library Integration Tests
 on:
-  pull_request:
-    branches: [main]
-    paths-ignore:  # ignore docs as they are built with Netlify.
-      - '**/*.md'
-      - 'site/**'
-      - 'netlify.toml'
+  # Not on pull_request in this fork: upstream covers these platforms, and the
+  # matrix is a large part of the Actions usage GitHub disabled the fork for.
+  workflow_dispatch:
   push:
     branches: [main]
     paths-ignore:  # ignore docs as they are built with Netlify.
