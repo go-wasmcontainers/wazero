@@ -82,8 +82,8 @@ func TestRetryOnENOMEM(t *testing.T) {
 	}{
 		{name: "success", errs: []error{nil}, expectedCalls: 1},
 		{name: "other error", errs: []error{syscall.EINVAL}, expected: syscall.EINVAL, expectedCalls: 1},
-		{name: "recovers", errs: []error{syscall.ENOMEM, syscall.ENOMEM, nil}, expectedCalls: 3, collections: 2, maxPauseMs: 2},
-		{name: "gives up", errs: []error{syscall.ENOMEM}, expected: syscall.ENOMEM, expectedCalls: mapAttempts, collections: mapAttempts - 1, maxPauseMs: 256},
+		{name: "recovers", errs: []error{errENOMEM, errENOMEM, nil}, expectedCalls: 3, collections: 2, maxPauseMs: 2},
+		{name: "gives up", errs: []error{errENOMEM}, expected: errENOMEM, expectedCalls: mapAttempts, collections: mapAttempts - 1, maxPauseMs: 256},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			calls, collections := 0, 0

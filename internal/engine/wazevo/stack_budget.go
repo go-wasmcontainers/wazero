@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"sync/atomic"
-	"syscall"
 	"time"
 )
 
@@ -23,7 +22,7 @@ const unrefusedStackBytes = 64 << 10
 
 // errStackBudget wraps ENOMEM so that it is retried as a refusal of mmap is:
 // a collection may release enough dead stacks.
-var errStackBudget = fmt.Errorf("native stacks exceed their budget: %w", syscall.ENOMEM)
+var errStackBudget = fmt.Errorf("native stacks exceed their budget: %w", errENOMEM)
 
 // stackBudget bounds the bytes mapped for native stacks to max, and requests a
 // garbage collection every time they have grown by step.
@@ -86,7 +85,7 @@ func (b *stackBudget) release(n int64) {
 // collecting and giving the cleanups time to run between attempts.
 func retryOnENOMEM(mapStack func() error, collect func(), sleep func(time.Duration)) (err error) {
 	for attempt := range mapAttempts {
-		if err = mapStack(); !errors.Is(err, syscall.ENOMEM) || attempt == mapAttempts-1 {
+		if err = mapStack(); !errors.Is(err, errENOMEM) || attempt == mapAttempts-1 {
 			return
 		}
 		collect()
