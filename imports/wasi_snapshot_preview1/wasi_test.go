@@ -7,15 +7,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tetratelabs/wazero"
-	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/experimental"
-	"github.com/tetratelabs/wazero/experimental/logging"
-	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
-	"github.com/tetratelabs/wazero/internal/testing/proxy"
-	"github.com/tetratelabs/wazero/internal/testing/require"
-	"github.com/tetratelabs/wazero/internal/wasip1"
-	"github.com/tetratelabs/wazero/sys"
+	"github.com/go-wasmcontainers/wazero"
+	"github.com/go-wasmcontainers/wazero/api"
+	"github.com/go-wasmcontainers/wazero/experimental"
+	"github.com/go-wasmcontainers/wazero/experimental/logging"
+	"github.com/go-wasmcontainers/wazero/imports/wasi_snapshot_preview1"
+	"github.com/go-wasmcontainers/wazero/internal/testing/proxy"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/wasip1"
+	"github.com/go-wasmcontainers/wazero/sys"
 )
 
 type arbitrary struct{}

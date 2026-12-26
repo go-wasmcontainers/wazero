@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend/regalloc"
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend/regalloc"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 func TestMachine_setupPrologue(t *testing.T) {
@@ -19,6 +19,7 @@ func TestMachine_setupPrologue(t *testing.T) {
 		{
 			spillSlotSize: 0,
 			exp: `
+	endbr64
 	pushq %rbp
 	movq %rsp, %rbp
 	ud2
@@ -26,6 +27,7 @@ func TestMachine_setupPrologue(t *testing.T) {
 		},
 		{
 			exp: `
+	endbr64
 	pushq %rbp
 	movq %rsp, %rbp
 	sub $16, %rsp
@@ -43,6 +45,7 @@ func TestMachine_setupPrologue(t *testing.T) {
 		},
 		{
 			exp: `
+	endbr64
 	pushq %rbp
 	movq %rsp, %rbp
 	sub $16, %rsp

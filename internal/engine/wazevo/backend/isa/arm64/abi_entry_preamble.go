@@ -1,10 +1,10 @@
 package arm64
 
 import (
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend/regalloc"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/ssa"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/wazevoapi"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend/regalloc"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/ssa"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/wazevoapi"
 )
 
 // CompileEntryPreamble implements backend.Machine. This assumes `entrypoint` function (in abi_go_entry_arm64.s) passes:
@@ -144,9 +144,12 @@ func (m *machine) constructEntryPreamble(sig *ssa.Signature) (root *instruction)
 
 	//// ----------------------------------- prologue ----------------------------------- ////
 
+	// Landing pad for branch target identification (ARM BTI).
+	cur := m.linkLandingPad(root)
+
 	// First, we save executionContextPtrReg into a callee-saved register so that it can be used in epilogue as well.
 	// 		mov savedExecutionContextPtr, x0
-	cur := m.move64(savedExecutionContextPtr, executionContextPtrReg, root)
+	cur = m.move64(savedExecutionContextPtr, executionContextPtrReg, cur)
 
 	// Next, save the current FP, SP and LR into the wazevo.executionContext:
 	// 		str fp, [savedExecutionContextPtr, #OriginalFramePointer]

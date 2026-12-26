@@ -4,11 +4,11 @@ import (
 	"context"
 	"time"
 
-	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/experimental/sys"
-	internalsys "github.com/tetratelabs/wazero/internal/sys"
-	"github.com/tetratelabs/wazero/internal/wasip1"
-	"github.com/tetratelabs/wazero/internal/wasm"
+	"github.com/go-wasmcontainers/wazero/api"
+	"github.com/go-wasmcontainers/wazero/experimental/sys"
+	internalsys "github.com/go-wasmcontainers/wazero/internal/sys"
+	"github.com/go-wasmcontainers/wazero/internal/wasip1"
+	"github.com/go-wasmcontainers/wazero/internal/wasm"
 )
 
 // pollOneoff is the WASI function named PollOneoffName that concurrently

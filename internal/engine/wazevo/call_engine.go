@@ -8,14 +8,14 @@ import (
 	"sync/atomic"
 	"unsafe"
 
-	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/experimental"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/wazevoapi"
-	"github.com/tetratelabs/wazero/internal/expctxkeys"
-	"github.com/tetratelabs/wazero/internal/internalapi"
-	"github.com/tetratelabs/wazero/internal/wasm"
-	"github.com/tetratelabs/wazero/internal/wasmdebug"
-	"github.com/tetratelabs/wazero/internal/wasmruntime"
+	"github.com/go-wasmcontainers/wazero/api"
+	"github.com/go-wasmcontainers/wazero/experimental"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/wazevoapi"
+	"github.com/go-wasmcontainers/wazero/internal/expctxkeys"
+	"github.com/go-wasmcontainers/wazero/internal/internalapi"
+	"github.com/go-wasmcontainers/wazero/internal/wasm"
+	"github.com/go-wasmcontainers/wazero/internal/wasmdebug"
+	"github.com/go-wasmcontainers/wazero/internal/wasmruntime"
 )
 
 type (
@@ -23,6 +23,9 @@ type (
 	callEngine struct {
 		internalapi.WazeroOnly
 		stack []byte
+		// stackOwner keeps the memory behind stack mapped. It must be assigned
+		// together with stack. See stackMapping.
+		stackOwner *stackMapping
 		// stackTop is the pointer to the *aligned* top of the stack. This must be updated
 		// whenever the stack is changed. This is passed to the assembly function
 		// at the very beginning of api.Function Call/CallWithStack.
@@ -60,6 +63,7 @@ type (
 		returnAddress  *byte
 		savedRegisters [64][2]uint64
 		stack          []byte // cloned stack
+		stackOwner     *stackMapping
 		// catchClauses describes what exceptions this handler catches.
 		catchClauses []wazevoapi.CatchClauseInstance
 		// localsSaveArea is a heap buffer where locals are mirrored inside
@@ -166,7 +170,7 @@ func (c *callEngine) init() {
 	if wazevoapi.StackGuardCheckEnabled {
 		stackSize += wazevoapi.StackGuardCheckGuardPageSize
 	}
-	c.stack = make([]byte, stackSize)
+	c.stack, c.stackOwner = allocateStack(stackSize)
 	c.stackTop = alignedStackTop(c.stack)
 	if wazevoapi.StackGuardCheckEnabled {
 		c.execCtx.stackBottomPtr = &c.stack[wazevoapi.StackGuardCheckGuardPageSize]
@@ -350,7 +354,7 @@ func (c *callEngine) callWithStack(ctx context.Context, paramResultStack []uint6
 		case wazevoapi.ExitCodeGrowStack:
 			oldsp := uintptr(unsafe.Pointer(c.execCtx.stackPointerBeforeGoCall))
 			oldTop := c.stackTop
-			oldStack := c.stack
+			oldStack, oldOwner := c.stack, c.stackOwner
 			var newsp, newfp uintptr
 			if wazevoapi.StackGuardCheckEnabled {
 				newsp, newfp, err = c.growStackWithGuarded()
@@ -363,6 +367,7 @@ func (c *callEngine) callWithStack(ctx context.Context, paramResultStack []uint6
 			adjustClonedStack(oldsp, oldTop, newsp, newfp, c.stackTop)
 			// Old stack must be alive until the new stack is adjusted.
 			runtime.KeepAlive(oldStack)
+			runtime.KeepAlive(oldOwner)
 			c.execCtx.exitCode = wazevoapi.ExitCodeOK
 			afterGoFunctionCallEntrypoint(c.execCtx.goCallReturnAddress, c.execCtxPtr, newsp, newfp)
 		case wazevoapi.ExitCodeGrowMemory:
@@ -620,7 +625,7 @@ func (c *callEngine) callWithStack(ctx context.Context, paramResultStack []uint6
 			info := &me.parent.tryTableInfo[tryTableID]
 			returnAddress := c.execCtx.goCallReturnAddress
 			oldTop, oldSp := c.stackTop, uintptr(unsafe.Pointer(c.execCtx.stackPointerBeforeGoCall))
-			newSP, newFP, newTop, newStack := c.cloneStack(uintptr(len(c.stack)) + 16)
+			newSP, newFP, newTop, newStack, newOwner := c.cloneStack(uintptr(len(c.stack)) + 16)
 			adjustClonedStack(oldSp, oldTop, newSP, newFP, newTop)
 
 			// Allocate a heap buffer for locals so handlers can read throw-time values.
@@ -638,6 +643,7 @@ func (c *callEngine) callWithStack(ctx context.Context, paramResultStack []uint6
 				returnAddress:  returnAddress,
 				savedRegisters: c.execCtx.savedRegisters,
 				stack:          newStack,
+				stackOwner:     newOwner,
 				catchClauses:   info.CatchClauses,
 				moduleInstance: mod,
 				localsSaveArea: saveArea,
@@ -696,7 +702,7 @@ func (c *callEngine) doHandleException(exn *wasm.Exception) bool {
 
 				// Restore the cloned stack (like snapshot.doRestore).
 				spp := *(**uint64)(unsafe.Pointer(&h.sp))
-				c.stack = h.stack
+				c.stack, c.stackOwner = h.stack, h.stackOwner
 				c.stackTop = h.top
 				ec := &c.execCtx
 				ec.stackBottomPtr = &c.stack[0]
@@ -756,13 +762,13 @@ func (c *callEngine) growStack() (newSP, newFP uintptr, err error) {
 	}
 
 	newLen := 2*currentLen + c.execCtx.stackGrowRequiredSize + 16 // Stack might be aligned to 16 bytes, so add 16 bytes just in case.
-	newSP, newFP, c.stackTop, c.stack = c.cloneStack(newLen)
+	newSP, newFP, c.stackTop, c.stack, c.stackOwner = c.cloneStack(newLen)
 	c.execCtx.stackBottomPtr = &c.stack[0]
 	return
 }
 
-func (c *callEngine) cloneStack(l uintptr) (newSP, newFP, newTop uintptr, newStack []byte) {
-	newStack = make([]byte, l)
+func (c *callEngine) cloneStack(l uintptr) (newSP, newFP, newTop uintptr, newStack []byte, newOwner *stackMapping) {
+	newStack, newOwner = allocateStack(int(l))
 
 	relSp := c.stackTop - uintptr(unsafe.Pointer(c.execCtx.stackPointerBeforeGoCall))
 	relFp := c.stackTop - c.execCtx.framePointerBeforeGoCall
@@ -787,6 +793,8 @@ func (c *callEngine) cloneStack(l uintptr) (newSP, newFP, newTop uintptr, newSta
 		sh.Cap = int(relSp)
 	}
 	copy(newStackAligned, prevStackAligned)
+	// The source stack must stay mapped until the copy is done.
+	runtime.KeepAlive(c)
 	return
 }
 
@@ -863,6 +871,7 @@ type snapshot struct {
 	sp, fp, top    uintptr
 	returnAddress  *byte
 	stack          []byte
+	stackOwner     *stackMapping
 	savedRegisters [64][2]uint64
 	ret            []uint64
 	c              *callEngine
@@ -872,7 +881,7 @@ type snapshot struct {
 func (c *callEngine) Snapshot() experimental.Snapshot {
 	returnAddress := c.execCtx.goCallReturnAddress
 	oldTop, oldSp := c.stackTop, uintptr(unsafe.Pointer(c.execCtx.stackPointerBeforeGoCall))
-	newSP, newFP, newTop, newStack := c.cloneStack(uintptr(len(c.stack)) + 16)
+	newSP, newFP, newTop, newStack, newOwner := c.cloneStack(uintptr(len(c.stack)) + 16)
 	adjustClonedStack(oldSp, oldTop, newSP, newFP, newTop)
 	return &snapshot{
 		sp:             newSP,
@@ -881,6 +890,7 @@ func (c *callEngine) Snapshot() experimental.Snapshot {
 		savedRegisters: c.execCtx.savedRegisters,
 		returnAddress:  returnAddress,
 		stack:          newStack,
+		stackOwner:     newOwner,
 		c:              c,
 	}
 }
@@ -897,7 +907,7 @@ func (s *snapshot) doRestore() {
 	copy(view, s.ret)
 
 	c := s.c
-	c.stack = s.stack
+	c.stack, c.stackOwner = s.stack, s.stackOwner
 	c.stackTop = s.top
 	ec := &c.execCtx
 	ec.stackBottomPtr = &c.stack[0]

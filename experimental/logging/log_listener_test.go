@@ -6,13 +6,13 @@ import (
 	"math"
 	"testing"
 
-	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/experimental"
-	"github.com/tetratelabs/wazero/experimental/logging"
-	"github.com/tetratelabs/wazero/experimental/wazerotest"
-	"github.com/tetratelabs/wazero/internal/testing/require"
-	wasi "github.com/tetratelabs/wazero/internal/wasip1"
-	"github.com/tetratelabs/wazero/internal/wasm"
+	"github.com/go-wasmcontainers/wazero/api"
+	"github.com/go-wasmcontainers/wazero/experimental"
+	"github.com/go-wasmcontainers/wazero/experimental/logging"
+	"github.com/go-wasmcontainers/wazero/experimental/wazerotest"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
+	wasi "github.com/go-wasmcontainers/wazero/internal/wasip1"
+	"github.com/go-wasmcontainers/wazero/internal/wasm"
 )
 
 type arbitrary struct{}

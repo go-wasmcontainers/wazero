@@ -1,9 +1,9 @@
 package amd64
 
 import (
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend/regalloc"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/wazevoapi"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend/regalloc"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/wazevoapi"
 )
 
 // PostRegAlloc implements backend.Machine.
@@ -77,6 +77,9 @@ func (m *machine) emitTrapIslands() {
 func (m *machine) setupPrologue() {
 	cur := m.rootInstr
 	prevInitInst := cur.next
+
+	// Landing pad for indirect branch tracking (Intel CET).
+	cur = m.linkLandingPad(cur)
 
 	// At this point, we have the stack layout as follows:
 	//

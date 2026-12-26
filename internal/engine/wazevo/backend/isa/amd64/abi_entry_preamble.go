@@ -1,10 +1,10 @@
 package amd64
 
 import (
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend/regalloc"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/ssa"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/wazevoapi"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend/regalloc"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/ssa"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/wazevoapi"
 )
 
 var (
@@ -41,9 +41,12 @@ func (m *machine) compileEntryPreamble(sig *ssa.Signature) *instruction {
 
 	//// ----------------------------------- prologue ----------------------------------- ////
 
+	// Landing pad for indirect branch tracking (Intel CET).
+	cur := m.linkLandingPad(root)
+
 	// First, we save executionContextPtrReg into a callee-saved register so that it can be used in epilogue as well.
 	// 		mov %executionContextPtrReg, %savedExecutionContextPtr
-	cur := m.move64(executionContextPtrReg, savedExecutionContextPtr, root)
+	cur = m.move64(executionContextPtrReg, savedExecutionContextPtr, cur)
 
 	// Next is to save the original RBP and RSP into the execution context.
 	cur = m.saveOriginalRSPRBP(cur)

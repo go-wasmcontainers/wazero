@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 func TestBytes(t *testing.T) {

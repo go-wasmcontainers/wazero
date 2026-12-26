@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/tetratelabs/wazero/experimental/sock"
-	internalsock "github.com/tetratelabs/wazero/internal/sock"
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/experimental/sock"
+	internalsock "github.com/go-wasmcontainers/wazero/internal/sock"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 type arbitrary struct{}

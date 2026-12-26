@@ -1,10 +1,10 @@
 package arm64
 
 import (
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend/regalloc"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/ssa"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/wazevoapi"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend/regalloc"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/ssa"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/wazevoapi"
 )
 
 var calleeSavedRegistersSorted = []regalloc.VReg{
@@ -26,6 +26,9 @@ func (m *machine) CompileGoFunctionTrampoline(exitCode wazevoapi.ExitCode, sig *
 	cur := m.allocateInstr()
 	cur.asNop0()
 	m.rootInstr = cur
+
+	// Landing pad for branch target identification (ARM BTI).
+	cur = m.linkLandingPad(cur)
 
 	// Execution context is always the first argument.
 	execCtrPtr := x0VReg
@@ -351,6 +354,7 @@ func (m *machine) storeReturnAddressAndExit(cur *instruction) *instruction {
 	trapSeq := m.allocateInstr()
 	trapSeq.asExitSequence(x0VReg)
 	cur = linkInstr(cur, trapSeq)
+	cur = m.linkLandingPad(cur)
 	return cur
 }
 

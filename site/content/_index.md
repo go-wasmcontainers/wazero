@@ -22,7 +22,7 @@ curl https://wazero.io/install.sh | sh
 **Embed wazero** in your Go project and extend any app
 
 ```go
-import "github.com/tetratelabs/wazero"
+import "github.com/go-wasmcontainers/wazero"
 
 // ...
 
@@ -55,7 +55,7 @@ production sites.
 
 You can get the latest version of wazero like this.
 ```bash
-go get github.com/tetratelabs/wazero@latest
+go get github.com/go-wasmcontainers/wazero@latest
 ```
 
 Please give us a [star][4] if you end up using wazero!
