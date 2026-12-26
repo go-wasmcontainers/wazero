@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/internal/testing/dwarftestdata"
-	"github.com/tetratelabs/wazero/internal/testing/hammer"
-	"github.com/tetratelabs/wazero/internal/testing/require"
-	"github.com/tetratelabs/wazero/internal/wasm"
-	"github.com/tetratelabs/wazero/internal/wasm/binary"
+	"github.com/go-wasmcontainers/wazero/api"
+	"github.com/go-wasmcontainers/wazero/internal/testing/dwarftestdata"
+	"github.com/go-wasmcontainers/wazero/internal/testing/hammer"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/wasm"
+	"github.com/go-wasmcontainers/wazero/internal/wasm/binary"
 )
 
 func TestDWARFLines_Line_Zig(t *testing.T) {

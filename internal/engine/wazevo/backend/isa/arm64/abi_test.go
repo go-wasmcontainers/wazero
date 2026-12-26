@@ -3,10 +3,10 @@ package arm64
 import (
 	"testing"
 
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend/regalloc"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/ssa"
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend/regalloc"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/ssa"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 func TestMachine_insertAddOrSubStackPointer(t *testing.T) {

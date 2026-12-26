@@ -6,10 +6,10 @@ import (
 	_ "embed"
 	"testing"
 
-	"github.com/tetratelabs/wazero"
-	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
-	"github.com/tetratelabs/wazero/internal/fstest"
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero"
+	"github.com/go-wasmcontainers/wazero/imports/wasi_snapshot_preview1"
+	"github.com/go-wasmcontainers/wazero/internal/fstest"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 // pringArgsWasm was compiled from testdata/wasi_arg.wat

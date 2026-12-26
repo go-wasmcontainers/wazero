@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/internal/wasmruntime"
-	"github.com/tetratelabs/wazero/sys"
+	"github.com/go-wasmcontainers/wazero/api"
+	"github.com/go-wasmcontainers/wazero/internal/wasmruntime"
+	"github.com/go-wasmcontainers/wazero/sys"
 )
 
 // FuncName returns the naming convention of "moduleName.funcName".

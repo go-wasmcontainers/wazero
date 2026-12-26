@@ -5,7 +5,7 @@ import (
 	"io/fs"
 	"log"
 
-	"github.com/tetratelabs/wazero"
+	"github.com/go-wasmcontainers/wazero"
 )
 
 //go:embed testdata/index.html

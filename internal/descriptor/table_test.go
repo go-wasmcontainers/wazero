@@ -3,9 +3,9 @@ package descriptor_test
 import (
 	"testing"
 
-	"github.com/tetratelabs/wazero/internal/descriptor"
-	"github.com/tetratelabs/wazero/internal/sys"
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/descriptor"
+	"github.com/go-wasmcontainers/wazero/internal/sys"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 func TestFileTable(t *testing.T) {

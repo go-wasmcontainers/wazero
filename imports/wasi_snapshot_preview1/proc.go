@@ -3,10 +3,10 @@ package wasi_snapshot_preview1
 import (
 	"context"
 
-	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/internal/wasip1"
-	"github.com/tetratelabs/wazero/internal/wasm"
-	"github.com/tetratelabs/wazero/sys"
+	"github.com/go-wasmcontainers/wazero/api"
+	"github.com/go-wasmcontainers/wazero/internal/wasip1"
+	"github.com/go-wasmcontainers/wazero/internal/wasm"
+	"github.com/go-wasmcontainers/wazero/sys"
 )
 
 // procExit is the WASI function named ProcExitName that terminates the

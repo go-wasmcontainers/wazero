@@ -5,7 +5,7 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/tetratelabs/wazero/experimental/sys"
+	"github.com/go-wasmcontainers/wazero/experimental/sys"
 )
 
 var (

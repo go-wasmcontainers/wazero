@@ -4,8 +4,8 @@ import (
 	"math"
 	"testing"
 
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend/regalloc"
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend/regalloc"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 func TestInstruction_String(t *testing.T) {

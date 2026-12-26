@@ -7,13 +7,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tetratelabs/wazero"
-	"github.com/tetratelabs/wazero/api"
-	experimentalsock "github.com/tetratelabs/wazero/experimental/sock"
-	"github.com/tetratelabs/wazero/internal/sys"
-	"github.com/tetratelabs/wazero/internal/testing/require"
-	"github.com/tetratelabs/wazero/internal/wasip1"
-	"github.com/tetratelabs/wazero/internal/wasm"
+	"github.com/go-wasmcontainers/wazero"
+	"github.com/go-wasmcontainers/wazero/api"
+	experimentalsock "github.com/go-wasmcontainers/wazero/experimental/sock"
+	"github.com/go-wasmcontainers/wazero/internal/sys"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/wasip1"
+	"github.com/go-wasmcontainers/wazero/internal/wasm"
 )
 
 func Test_sockAccept(t *testing.T) {

@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/tetratelabs/wazero/experimental/sys"
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/experimental/sys"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 // Test_toOsOpenFlag doesn't use subtests to reduce volume of verbose output,

@@ -1,10 +1,10 @@
 package amd64
 
 import (
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend/regalloc"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/ssa"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/wazevoapi"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend/regalloc"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/ssa"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/wazevoapi"
 )
 
 var calleeSavedVRegs = []regalloc.VReg{
@@ -25,6 +25,9 @@ func (m *machine) CompileGoFunctionTrampoline(exitCode wazevoapi.ExitCode, sig *
 
 	cur := m.allocateNop()
 	m.rootInstr = cur
+
+	// Landing pad for indirect branch tracking (Intel CET).
+	cur = m.linkLandingPad(cur)
 
 	// Execution context is always the first argument.
 	execCtrPtr := raxVReg
@@ -330,6 +333,8 @@ func (m *machine) storeReturnAddressAndExit(cur *instruction, execCtx regalloc.V
 
 	nop, l := m.allocateBrTarget()
 	cur = linkInstr(cur, nop)
+	// Landing pad for indirect branch tracking (Intel CET).
+	cur = m.linkLandingPad(cur)
 	readRip.asLEA(newOperandLabel(l), ripReg)
 	return cur
 }
@@ -348,6 +353,9 @@ var stackGrowSaveVRegs = []regalloc.VReg{
 func (m *machine) CompileStackGrowCallSequence() []byte {
 	cur := m.allocateNop()
 	m.rootInstr = cur
+
+	// Landing pad for indirect branch tracking (Intel CET).
+	cur = m.linkLandingPad(cur)
 
 	cur = m.setupRBPRSP(cur)
 

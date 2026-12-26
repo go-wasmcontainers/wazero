@@ -3,7 +3,7 @@ package ssa
 import (
 	"testing"
 
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 func TestValue_InstructionID(t *testing.T) {

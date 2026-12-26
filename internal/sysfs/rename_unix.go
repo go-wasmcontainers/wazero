@@ -5,7 +5,7 @@ package sysfs
 import (
 	"syscall"
 
-	"github.com/tetratelabs/wazero/experimental/sys"
+	"github.com/go-wasmcontainers/wazero/experimental/sys"
 )
 
 func rename(from, to string) sys.Errno {

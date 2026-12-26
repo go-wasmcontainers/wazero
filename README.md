@@ -1,6 +1,6 @@
 # wazero: the zero dependency WebAssembly runtime for Go developers
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/tetratelabs/wazero.svg)](https://pkg.go.dev/github.com/tetratelabs/wazero) [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+[![Go Reference](https://pkg.go.dev/badge/github.com/go-wasmcontainers/wazero.svg)](https://pkg.go.dev/github.com/go-wasmcontainers/wazero) [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 WebAssembly is a way to safely run code compiled in other languages. Runtimes
 execute WebAssembly Modules (Wasm), which are most often binaries with a `.wasm`
@@ -12,6 +12,19 @@ This means you can run applications in other languages and still keep cross
 compilation.
 
 Import wazero and extend your Go application with code written in any language!
+
+## This fork
+
+This is [wazero/wazero](https://github.com/wazero/wazero) with the compiler
+enabled on OpenBSD (amd64 and arm64), offered upstream from the
+`openbsd-compiler-upstream` branch. The module path is
+`github.com/go-wasmcontainers/wazero`, so no `replace` directive is needed;
+packages keep their names.
+
+Versions are `vX.Y.Z-gowc.N`: the next upstream patch version after the base,
+as a pre-release, so it never takes a tag upstream may use. `N` counts this
+fork's releases on that base. The tags without `-gowc` are upstream's own and
+declare upstream's module path, so ask for a `-gowc` version explicitly.
 
 ## Example
 
@@ -67,10 +80,11 @@ major version. This does not mean no innovation: New features and behaviors
 happen with a minor version increment, e.g. 1.0.11 to 1.2.0. We also fix bugs
 or change internal details with a patch version, e.g. 1.0.0 to 1.0.1.
 
-You can get the latest version of wazero like this.
+You can get this fork like this.
 ```bash
-go get github.com/tetratelabs/wazero@latest
+go get github.com/go-wasmcontainers/wazero@v1.12.1-gowc.1
 ```
+Pin the version: `@latest` does not work here, see [This fork](#this-fork).
 
 Please give us a [star][10] if you end up using wazero!
 
@@ -101,10 +115,17 @@ We also test cross compilation for many `GOOS` and `GOARCH` combinations.
     tested only on amd64.
   * macOS is tested only on arm64.
 * Compiler
-  * Linux is tested on amd64 and arm64.
-  * Windows, FreeBSD, NetBSD, DragonFly BSD, illumos and Solaris are
-    tested only on amd64.
+  * Linux and OpenBSD are tested on amd64 and arm64.
+  * Windows, FreeBSD, NetBSD, DragonFly BSD, illumos and Solaris are tested
+    only on amd64.
   * macOS is tested only on arm64.
+
+The compiler's atomics need the Large System Extensions (LSE) on arm64. On a CPU
+without them, a runtime with the threads feature enabled uses the interpreter.
+
+On OpenBSD, the compiler's native stacks are limited, for the whole process, to
+half of the data size limit (`ulimit -d`); a call which needs more fails.
+Stacks of up to 64 KiB are always allowed.
 
 wazero has no dependencies and doesn't require CGO. This means it can also be
 embedded in an application that doesn't use an operating system. This is a main

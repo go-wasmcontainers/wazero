@@ -3,8 +3,8 @@ package arm64
 import (
 	"fmt"
 
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend/regalloc"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/wazevoapi"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend/regalloc"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/wazevoapi"
 )
 
 // PostRegAlloc implements backend.Machine.
@@ -96,6 +96,9 @@ func (m *machine) emitTrapIslands() {
 func (m *machine) setupPrologue() {
 	cur := m.rootInstr
 	prevInitInst := cur.next
+
+	// Landing pad for branch target identification (ARM BTI).
+	cur = m.linkLandingPad(cur)
 
 	//
 	//                   (high address)                    (high address)
@@ -530,6 +533,9 @@ func (m *machine) CompileStackGrowCallSequence() []byte {
 	cur := m.allocateInstr()
 	cur.asNop0()
 	m.rootInstr = cur
+
+	// Landing pad for branch target identification (ARM BTI).
+	cur = m.linkLandingPad(cur)
 
 	// Save the callee saved and argument registers.
 	cur = m.saveRegistersInExecutionContext(cur, saveRequiredRegs)

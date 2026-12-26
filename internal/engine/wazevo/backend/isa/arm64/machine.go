@@ -6,10 +6,10 @@ import (
 	"math"
 	"strings"
 
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend/regalloc"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/ssa"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/wazevoapi"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend/regalloc"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/ssa"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/wazevoapi"
 )
 
 type (
@@ -396,8 +396,20 @@ func (m *machine) resolveAddressingMode(arg0offset, ret0offset int64, i *instruc
 	}
 }
 
+// linkLandingPad links a landing pad after cur, only where the target needs one.
+func (m *machine) linkLandingPad(cur *instruction) *instruction {
+	if !wazevoapi.LandingPadsEnabled {
+		return cur
+	}
+	return linkInstr(cur, m.allocateInstr().asBTI())
+}
+
 // resolveRelativeAddresses resolves the relative addresses before encoding.
 func (m *machine) resolveRelativeAddresses(ctx context.Context) {
+	if wazevoapi.LandingPadsEnabled {
+		m.insertBTIForJumpTableTargets()
+	}
+
 	if len(m.unresolvedAddressModes) > 0 {
 		arg0offset, ret0offset := m.arg0OffsetFromSP(), m.ret0OffsetFromSP()
 		for _, i := range m.unresolvedAddressModes {
@@ -527,6 +539,32 @@ func (m *machine) resolveRelativeAddresses(ctx context.Context) {
 			m.compiler.AddSourceOffsetInfo(currentOffset, cur.sourceOffsetInfo())
 		}
 		currentOffset += cur.size()
+	}
+}
+
+func (m *machine) insertBTIForJumpTableTargets() {
+	for i := 0; i < m.jmpTableTargetsNext; i++ {
+		for _, target := range m.jmpTableTargets[i] {
+			pos := m.labelPositionPool.Get(int(target))
+			if pos == nil || pos.begin == nil {
+				panic("BUG: jump table target without label position")
+			}
+			if next := pos.begin.next; next != nil && next.kind == bti {
+				continue
+			}
+
+			bti := m.allocateInstr()
+			bti.asBTI()
+			bti.prev = pos.begin
+			bti.next = pos.begin.next
+			if bti.next != nil {
+				bti.next.prev = bti
+			}
+			pos.begin.next = bti
+			if pos.end == pos.begin {
+				pos.end = bti
+			}
+		}
 	}
 }
 

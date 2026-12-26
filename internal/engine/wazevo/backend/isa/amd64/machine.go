@@ -7,11 +7,11 @@ import (
 	"math"
 	"strings"
 
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/backend/regalloc"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/ssa"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo/wazevoapi"
-	"github.com/tetratelabs/wazero/internal/platform"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/backend/regalloc"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/ssa"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo/wazevoapi"
+	"github.com/go-wasmcontainers/wazero/internal/platform"
 )
 
 // NewBackend returns a new backend for arm64.
@@ -2240,8 +2240,19 @@ func (m *machine) encodeWithoutSSA(root *instruction) {
 	}
 }
 
+// linkLandingPad links a landing pad after cur, only where the target needs one.
+func (m *machine) linkLandingPad(cur *instruction) *instruction {
+	if !wazevoapi.LandingPadsEnabled {
+		return cur
+	}
+	return linkInstr(cur, m.allocateInstr().asEndbr64())
+}
+
 // Encode implements backend.Machine Encode.
 func (m *machine) Encode(ctx context.Context) (err error) {
+	if wazevoapi.LandingPadsEnabled {
+		m.insertEndbr64ForJumpTableTargets()
+	}
 	bufPtr := m.c.BufPtr()
 
 	var fn string
@@ -2328,6 +2339,32 @@ func (m *machine) Encode(ctx context.Context) (err error) {
 		}
 	}
 	return
+}
+
+func (m *machine) insertEndbr64ForJumpTableTargets() {
+	for i := 0; i < m.jmpTableTargetsNext; i++ {
+		for _, target := range m.jmpTableTargets[i] {
+			pos := m.labelPositionPool.Get(int(target))
+			if pos == nil || pos.begin == nil {
+				panic("BUG: jump table target without label position")
+			}
+			if next := pos.begin.next; next != nil && next.kind == endbr64 {
+				continue
+			}
+
+			endbr := m.allocateInstr()
+			endbr.asEndbr64()
+			endbr.prev = pos.begin
+			endbr.next = pos.begin.next
+			if endbr.next != nil {
+				endbr.next.prev = endbr
+			}
+			pos.begin.next = endbr
+			if pos.end == pos.begin {
+				pos.end = endbr
+			}
+		}
+	}
 }
 
 // ResolveRelocations implements backend.Machine.

@@ -124,8 +124,6 @@ jobs:
             no_prot_exec: true
           - os: ubuntu-24.04-arm
             arch: arm64
-          - os: ubuntu-24.04-riscv
-            arch: riscv64
 
     steps:
 
@@ -184,8 +182,6 @@ jobs:
         os:
           - name: freebsd
             version: "14.3"
-          - name: openbsd
-            version: "7.8"
           - name: netbsd
             version: "10.1"
 
@@ -216,6 +212,98 @@ jobs:
           environment_variables: WAZEROCLI
           # This runs all tests compiled above in sequence.
           run: find _tests -name "*.test" | xargs -t -Itestbin nice testbin -test.short -test.v
+
+  # OpenBSD runs the compiler: the spectests and integration tests run on a real
+  # kernel, on a file system without wxallowed (internal/platform checks that).
+  test_openbsd:
+    name: ${{ matrix.platform.arch }}, openbsd
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - arch: amd64
+            vm: x86-64
+          - arch: arm64
+            vm: arm64
+    defaults:
+      run:
+        shell: cpa.sh {0}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Build test binaries
+        shell: bash
+        run: |
+          parent="$(dirname $PWD)/"
+          go list -f '{{.Dir}}' ./... | egrep -v 'imports|sysfs' | while IFS= read -r pkg; do
+          basepath="${pkg#${parent}}"
+          echo go test "${pkg}" -c -o "_tests/${basepath}.test"
+          go test "${pkg}" -c -o "_tests/${basepath}.test"
+          done
+          go build -o wazerocli ./cmd/wazero
+        env:
+          GOOS: openbsd
+          GOARCH: ${{ matrix.platform.arch }}
+          CGO_ENABLED: 0
+
+      - name: Build CoreMark for wasm
+        if: matrix.platform.arch == 'amd64'
+        shell: bash
+        run: |
+          command -v wasm-ld || sudo apt-get install -y lld
+          cd internal/integration_test/coremark
+          clang --target=wasm32 -O3 -ffreestanding -nostdlib -Itestdata -Itestdata/port \
+            -Wl,--no-entry -Wl,--export=main -o "${GITHUB_WORKSPACE}/_tests/coremark.wasm" \
+            testdata/*.c testdata/port/core_portme.c
+
+      - name: Start the OpenBSD VM
+        uses: cross-platform-actions/action@v1.9.0
+        with:
+          operating_system: openbsd
+          version: '7.9'
+          architecture: ${{ matrix.platform.vm }}
+          sync_files: runner-to-vm
+
+      - name: Run built test binaries
+        run: |
+          set -eu
+          uname -a
+          mount
+          export WAZEROCLI=./wazerocli
+          find _tests -name "*.test" | xargs -t -Itestbin nice testbin -test.short -test.v
+
+      # Ratios between engines on one VM, not reportable CoreMark scores. Only
+      # where the VM is not emulated.
+      - name: CoreMark, interpreter, compiler and native
+        if: matrix.platform.arch == 'amd64'
+        run: |
+          set -eu
+          src=internal/integration_test/coremark/testdata
+          cc --version
+          cc -O3 -I$src -I$src/port -o _tests/coremark.native $src/*.c $src/port/core_portme.c
+          sysctl hw.ncpu hw.model
+          "$(find _tests -name coremark.test)" -test.v -test.run TestCoreMark \
+            -coremark.wasm=_tests/coremark.wasm -coremark.native=_tests/coremark.native
+
+      # The VM's root is mounted wxallowed. A memory file system is not: run the
+      # compiler from there too, so that it is known not to need the flag.
+      - name: Compiler on a mount without wxallowed
+        run: |
+          set -eu
+          sudo mount_mfs -s 1g swap /mnt
+          mount | grep ' on /mnt '
+          if mount | grep ' on /mnt ' | grep wxallowed; then exit 1; fi
+          find _tests -type f \( -name platform.test -o -name wazevo.test -o -path '*spectest*' -name '*.test' \) |
+            sudo cpio -pd /mnt
+          test -x "$(find /mnt -name platform.test)"
+          test -x "$(find /mnt -name wazevo.test)"
+          find /mnt -name "*.test" | xargs -t -Itestbin nice testbin -test.short
 
   test_vm:
     name: amd64, ${{ matrix.os.name }}

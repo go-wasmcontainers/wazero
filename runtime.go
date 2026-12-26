@@ -5,17 +5,17 @@ import (
 	"fmt"
 	"sync/atomic"
 
-	"github.com/tetratelabs/wazero/api"
-	experimentalapi "github.com/tetratelabs/wazero/experimental"
-	"github.com/tetratelabs/wazero/internal/engine/interpreter"
-	"github.com/tetratelabs/wazero/internal/engine/wazevo"
-	"github.com/tetratelabs/wazero/internal/expctxkeys"
-	"github.com/tetratelabs/wazero/internal/platform"
-	internalsock "github.com/tetratelabs/wazero/internal/sock"
-	internalsys "github.com/tetratelabs/wazero/internal/sys"
-	"github.com/tetratelabs/wazero/internal/wasm"
-	binaryformat "github.com/tetratelabs/wazero/internal/wasm/binary"
-	"github.com/tetratelabs/wazero/sys"
+	"github.com/go-wasmcontainers/wazero/api"
+	experimentalapi "github.com/go-wasmcontainers/wazero/experimental"
+	"github.com/go-wasmcontainers/wazero/internal/engine/interpreter"
+	"github.com/go-wasmcontainers/wazero/internal/engine/wazevo"
+	"github.com/go-wasmcontainers/wazero/internal/expctxkeys"
+	"github.com/go-wasmcontainers/wazero/internal/platform"
+	internalsock "github.com/go-wasmcontainers/wazero/internal/sock"
+	internalsys "github.com/go-wasmcontainers/wazero/internal/sys"
+	"github.com/go-wasmcontainers/wazero/internal/wasm"
+	binaryformat "github.com/go-wasmcontainers/wazero/internal/wasm/binary"
+	"github.com/go-wasmcontainers/wazero/sys"
 )
 
 // Runtime allows embedding of WebAssembly modules.
@@ -148,18 +148,29 @@ func NewRuntime(ctx context.Context) Runtime {
 	return NewRuntimeWithConfig(ctx, NewRuntimeConfig())
 }
 
+// resolveEngineKind returns the engine to run for the configured kind.
+//
+// The compiler also gives way to the interpreter when configured explicitly, if
+// only the threads feature makes it unsupported: its atomics are LSE
+// instructions on arm64, which would kill the process on a CPU without them.
+func resolveEngineKind(kind engineKind, features api.CoreFeatures, supports func(api.CoreFeatures) bool) engineKind {
+	switch {
+	case kind == engineKindAuto && supports(features):
+		return engineKindCompiler
+	case kind == engineKindAuto:
+		return engineKindInterpreter
+	case kind == engineKindCompiler && !supports(features) &&
+		supports(features.SetEnabled(experimentalapi.CoreFeaturesThreads, false)):
+		return engineKindInterpreter
+	}
+	return kind
+}
+
 // NewRuntimeWithConfig returns a runtime with the given configuration.
 func NewRuntimeWithConfig(ctx context.Context, rConfig RuntimeConfig) Runtime {
 	config := rConfig.(*runtimeConfig)
-	configKind := config.engineKind
+	configKind := resolveEngineKind(config.engineKind, config.enabledFeatures, platform.CompilerSupports)
 	configEngine := config.newEngine
-	if configKind == engineKindAuto {
-		if platform.CompilerSupports(config.enabledFeatures) {
-			configKind = engineKindCompiler
-		} else {
-			configKind = engineKindInterpreter
-		}
-	}
 	if configEngine == nil {
 		if configKind == engineKindCompiler {
 			configEngine = wazevo.NewEngine

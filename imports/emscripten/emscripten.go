@@ -16,10 +16,10 @@ import (
 	"context"
 	"strings"
 
-	"github.com/tetratelabs/wazero"
-	"github.com/tetratelabs/wazero/api"
-	internal "github.com/tetratelabs/wazero/internal/emscripten"
-	"github.com/tetratelabs/wazero/internal/wasm"
+	"github.com/go-wasmcontainers/wazero"
+	"github.com/go-wasmcontainers/wazero/api"
+	internal "github.com/go-wasmcontainers/wazero/internal/emscripten"
+	"github.com/go-wasmcontainers/wazero/internal/wasm"
 )
 
 const i32 = wasm.ValueTypeI32

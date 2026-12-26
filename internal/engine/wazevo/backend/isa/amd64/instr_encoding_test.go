@@ -5,7 +5,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/tetratelabs/wazero/internal/testing/require"
+	"github.com/go-wasmcontainers/wazero/internal/testing/require"
 )
 
 func TestInstruction_format_encode(t *testing.T) {
@@ -20,6 +20,11 @@ func TestInstruction_format_encode(t *testing.T) {
 		want       string
 		wantFormat string
 	}{
+		{
+			setup:      func(i *instruction) { i.asEndbr64() },
+			wantFormat: "endbr64",
+			want:       "f30f1efa",
+		},
 		{
 			setup:      func(i *instruction) { i.asRet() },
 			wantFormat: "ret",
