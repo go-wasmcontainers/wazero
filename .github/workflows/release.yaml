@@ -1,11 +1,8 @@
 name: Release CLI
 on:
-  pull_request:
-    branches: [main]
-    paths-ignore:  # ignore docs as they are built with Netlify.
-      - '**/*.md'
-      - 'site/**'
-      - 'netlify.toml'
+  # Not on pull_request in this fork: upstream covers the release build, and it
+  # adds to the Actions usage GitHub disabled the fork for.
+  workflow_dispatch:
   push:
     branches: [main]
     tags: 'v[0-9]+.[0-9]+.[0-9]+**'  # Ex. v0.2.0 v0.2.1-rc2
